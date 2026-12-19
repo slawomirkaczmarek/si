@@ -1,6 +1,8 @@
 mod command;
 mod shell;
 
+use std::path::PathBuf;
+
 use clap::{Parser, Subcommand};
 
 /// Shipping Instructions (SI), a helper tool for Cargo
@@ -9,6 +11,9 @@ use clap::{Parser, Subcommand};
 struct Cli {
     #[command(subcommand)]
     command: Command,
+    /// Path to the manifest file; by default, SI searches for the manifest file in the current directory or any parent directory
+    #[arg(global = true, long)]
+    manifest_path: Option<PathBuf>,
 }
 
 #[derive(Subcommand, Clone)]
@@ -19,9 +24,10 @@ enum Command {
 
 fn main() {
     let args = Cli::parse();
+    let manifest_path = args.manifest_path;
     match args.command {
         Command::Update => {
-            if let Err(error) = command::update() {
+            if let Err(error) = command::update(manifest_path) {
                 shell::print_error("Error", error);
                 std::process::exit(1)
             }

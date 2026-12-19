@@ -1,12 +1,12 @@
 [package]
 name = "si"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 
 [dependencies]
-anstream = "1.0.0"
-anstyle = "1.0.14"
-anyhow = "1.0.104"
-clap = { version = "4.6.7", features = ["derive"] }
+anstream = "1.0.1"
+anstyle = "1.0.15"
+anyhow = "1.0.105"
+clap = { version = "4.6.10", features = ["derive"] }
 semver = "1.0.28"
-toml_edit = "0.25.15"
+toml_edit = "0.25.22"
