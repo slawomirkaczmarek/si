@@ -41,11 +41,7 @@ macro_rules! set_manifest_path_option {
 
 macro_rules! get_toml_item_as {
     ($table:expr, $key:expr, $as_fn:ident) => {
-        if let Some(toml_item) = $table.get($key) {
-            toml_item.$as_fn()
-        } else {
-            None
-        }
+        $table.get($key).and_then(|toml_item| toml_item.$as_fn())
     };
 }
 
@@ -156,31 +152,29 @@ fn find_manifest_path() -> Result<PathBuf> {
 fn get_dependencies(cargo_toml: &Document<String>) -> HashMap<String, Dependency> {
     let mut toml_packages = HashMap::new();
     if let Some(dependencies) = get_toml_table!(cargo_toml, DEPENDENCIES_KEY) {
-        for (key, value) in dependencies.get_values() {
-            if let Some(key) = key.first() {
-                let mut dependency = Dependency::default();
-                if let Some(value) = value.as_inline_table() {
-                    if let Some(version) = get_toml_str!(value, VERSION_KEY)
-                        && let Ok(version) = Version::parse(version)
-                    {
-                        dependency.version = Some(version);
-                    }
-                    if let Some(features) = get_toml_array!(value, FEATURES_KEY) {
-                        let mut dependency_features = Vec::new();
-                        for feature in features {
-                            if let Some(feature) = feature.as_str() {
-                                dependency_features.push(feature.to_owned());
-                            }
-                        }
-                        dependency.features = Some(dependency_features);
-                    }
-                } else if let Some(value) = value.as_str()
-                    && let Ok(version) = Version::parse(value)
+        for (key, value) in dependencies {
+            let mut dependency = Dependency::default();
+            if let Some(value) = value.as_inline_table() {
+                if let Some(version) = get_toml_str!(value, VERSION_KEY)
+                    && let Ok(version) = Version::parse(version)
                 {
                     dependency.version = Some(version);
                 }
-                toml_packages.insert(key.get().to_owned(), dependency);
+                if let Some(features) = get_toml_array!(value, FEATURES_KEY) {
+                    let mut dependency_features = Vec::new();
+                    for feature in features {
+                        if let Some(feature) = feature.as_str() {
+                            dependency_features.push(feature.to_owned());
+                        }
+                    }
+                    dependency.features = Some(dependency_features);
+                }
+            } else if let Some(value) = value.as_str()
+                && let Ok(version) = Version::parse(value)
+            {
+                dependency.version = Some(version);
             }
+            toml_packages.insert(key.to_owned(), dependency);
         }
     }
     toml_packages
