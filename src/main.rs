@@ -1,7 +1,7 @@
 mod command;
 mod shell;
 
-use std::path::PathBuf;
+use std::{path::PathBuf, process};
 
 use clap::{Parser, Subcommand};
 
@@ -25,12 +25,12 @@ enum Command {
 fn main() {
     let args = Cli::parse();
     let manifest_path = args.manifest_path;
-    match args.command {
+    if let Err(error) = match args.command {
         Command::Update => {
-            if let Err(error) = command::update(manifest_path) {
-                shell::print_error("Error", error);
-                std::process::exit(1)
-            }
+            command::update(manifest_path)
         },
+    } {
+        shell::print_error("Error", error);
+        process::exit(1)
     }
 }
